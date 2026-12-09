@@ -668,3 +668,69 @@ h1{
         transform:translateY(-2px)
     }
 }
+
+.matrix-description {
+    margin: -3px 0 10px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.matrix-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+}
+
+.distance-matrix-table {
+    width: 100%;
+    min-width: 320px;
+    border-collapse: collapse;
+    font-size: 10px;
+    text-align: center;
+}
+
+.distance-matrix-table th,
+.distance-matrix-table td {
+    padding: 11px 8px;
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+.distance-matrix-table th {
+    color: #455168;
+    background: #f7f9fd;
+    font-weight: 700;
+}
+
+.distance-matrix-table td {
+    color: var(--ink);
+}
+
+.distance-matrix-table tr:last-child td {
+    border-bottom: none;
+}
+
+.distance-matrix-table th:last-child,
+.distance-matrix-table td:last-child {
+    border-right: none;
+}
+
+.distance-matrix-table .matrix-label {
+    color: var(--blue);
+    font-weight: 700;
+    background: #f7f9fd;
+}
+
+.distance-matrix-table .matrix-diagonal {
+    color: #9aa6b8;
+    background: #f8fafc;
+}
+
+.distance-matrix-table .matrix-selected {
+    color: #166534;
+    background: #f0fdf4;
+    font-weight: 700;
+}

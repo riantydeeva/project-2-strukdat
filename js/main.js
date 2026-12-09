@@ -302,19 +302,21 @@ async function buildRoute() {
     showStatus("Sedang menghitung jarak jalan dan menyusun rute. Mohon tunggu.");
 
     try {
+        // Menghitung matriks jarak seluruh lokasi.
+        // Matriks digunakan untuk menampilkan semua kemungkinan perpindahan antar lokasi.
+        const distanceMatrix = await getRoadDistanceMatrix([
+            startLocation,
+            ...validDestinations
+        ]);
+
         let orderedDestinations = validDestinations;
 
         // Menentukan urutan tujuan menggunakan algoritma Greedy.
         if (getSelectedMethod() === "greedy") {
-            const matrix = await getRoadDistanceMatrix([
-                startLocation,
-                ...validDestinations
-            ]);
-
             orderedDestinations = getGreedyOrder(
                 startLocation,
                 validDestinations,
-                matrix
+                distanceMatrix
             );
         }
 
@@ -332,7 +334,14 @@ async function buildRoute() {
             orderedDestinations
         );
 
-        showRouteDetails(orderedDestinations, routeData);
+        //showRouteDetails(orderedDestinations, routeData);
+
+        showRouteDetails(
+            orderedDestinations,
+            routeData,
+            distanceMatrix,
+            validDestinations
+        );
 
         showStatus("Rute berhasil dihitung.", "success");
 
@@ -353,14 +362,27 @@ async function buildRoute() {
 // 7. MENAMPILKAN DETAIL HASIL RUTE
 // ==========================================
 
-function showRouteDetails(orderedDestinations, routeData) {
+
+function showRouteDetails(
+    orderedDestinations,
+    routeData,
+    distanceMatrix,
+    validDestinations
+) {
     resultsPanel.classList.remove("hidden");
 
+    // Menampilkan total jarak perjalanan.
     document.getElementById("total-distance").textContent =
         formatDistance(routeData.totalDistance);
 
+    // Menampilkan jumlah tujuan.
     document.getElementById("total-stops").textContent =
         orderedDestinations.length;
+
+
+    // ==========================================
+    // MENAMPILKAN JARAK RUAS RUTE TERPILIH
+    // ==========================================
 
     const details = document.getElementById("route-details");
     details.innerHTML = "";
@@ -380,6 +402,135 @@ function showRouteDetails(orderedDestinations, routeData) {
 
         item.append(title, distanceText);
         details.appendChild(item);
+    });
+
+
+    // ==========================================
+    // MENAMPILKAN SELURUH MATRIKS JARAK
+    // ==========================================
+
+    showDistanceMatrix(
+        [startLocation, ...validDestinations],
+        distanceMatrix,
+        orderedDestinations
+    );
+}
+
+
+// ==========================================
+// 8. MENAMPILKAN TABEL MATRIKS JARAK
+// ==========================================
+
+function showDistanceMatrix(points, matrix, orderedDestinations) {
+
+    const table = document.getElementById("distance-matrix-table");
+
+    const thead = table.querySelector("thead");
+    const tbody = table.querySelector("tbody");
+
+    thead.innerHTML = "";
+    tbody.innerHTML = "";
+
+
+    // Membuat label setiap lokasi.
+    // A = titik awal, 1, 2, 3 = tujuan.
+    const labels = points.map((point, index) =>
+        index === 0 ? "A" : String(index)
+    );
+
+
+    // Menyimpan ruas yang dipilih oleh urutan perjalanan.
+    const selectedEdges = new Set();
+
+    const orderedPoints = [
+        points[0],
+        ...orderedDestinations
+    ];
+
+    orderedPoints.forEach((point, index) => {
+
+        if (index === orderedPoints.length - 1) return;
+
+        const nextPoint = orderedPoints[index + 1];
+
+        selectedEdges.add(`${point.id ?? "start"}-${nextPoint.id}`);
+    });
+
+
+    // ==========================================
+    // MEMBUAT HEADER TABEL
+    // ==========================================
+
+    const headerRow = document.createElement("tr");
+
+    const cornerHeader = document.createElement("th");
+    cornerHeader.textContent = "Dari / Ke";
+
+    headerRow.appendChild(cornerHeader);
+
+    points.forEach((point, index) => {
+
+        const th = document.createElement("th");
+
+        th.textContent = labels[index];
+        th.title = point.name;
+
+        headerRow.appendChild(th);
+    });
+
+    thead.appendChild(headerRow);
+
+
+    // ==========================================
+    // MEMBUAT ISI TABEL
+    // ==========================================
+
+    points.forEach((fromPoint, rowIndex) => {
+
+        const row = document.createElement("tr");
+
+        // Label lokasi asal.
+        const rowHeader = document.createElement("th");
+
+        rowHeader.className = "matrix-label";
+        rowHeader.textContent = labels[rowIndex];
+        rowHeader.title = fromPoint.name;
+
+        row.appendChild(rowHeader);
+
+
+        points.forEach((toPoint, columnIndex) => {
+
+            const cell = document.createElement("td");
+
+            // Jarak dari lokasi ke dirinya sendiri.
+            if (rowIndex === columnIndex) {
+
+                cell.textContent = "—";
+                cell.className = "matrix-diagonal";
+
+            } else {
+
+                const distance = matrix[rowIndex][columnIndex];
+
+                cell.textContent = distance === null
+                    ? "Tidak tersedia"
+                    : formatDistance(distance);
+
+                // Memberikan penanda pada ruas yang dipilih.
+                const edgeKey =
+                    `${fromPoint.id ?? "start"}-${toPoint.id}`;
+
+                if (selectedEdges.has(edgeKey)) {
+                    cell.classList.add("matrix-selected");
+                    cell.title = "Ruas yang dipilih dalam perjalanan";
+                }
+            }
+
+            row.appendChild(cell);
+        });
+
+        tbody.appendChild(row);
     });
 }
 
